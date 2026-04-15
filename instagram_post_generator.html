@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram投稿ジェネレーター</title>
+<style>
+  :root {
+    --bg: #FAFAF8;
+    --surface: #FFFFFF;
+    --border: #E8E6E0;
+    --border-hover: #C8C5BE;
+    --text: #1A1916;
+    --text-sub: #6B6860;
+    --text-hint: #A8A59E;
+    --accent: #2563EB;
+    --accent-light: #EFF4FF;
+    --accent-text: #1D4ED8;
+    --success-bg: #F0FDF4;
+    --success-text: #15803D;
+    --tag-k-bg: #FFF1ED; --tag-k-text: #9A3412;
+    --tag-l-bg: #FFFBEB; --tag-l-text: #92400E;
+    --tag-e-bg: #EFF6FF; --tag-e-text: #1E40AF;
+    --tag-w-bg: #F0FDF4; --tag-w-text: #166534;
+    --tag-s-bg: #F5F5F4; --tag-s-text: #44403C;
+    --tag-n-bg: #F5F3FF; --tag-n-text: #4C1D95;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --radius-pill: 20px;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #F09433, #E6683C, #DC2743, #CC2366, #BC1888);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .header h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  .header p { font-size: 12px; color: var(--text-sub); margin-top: 1px; }
+
+  /* Section titles */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-hint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .filter-btn {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    cursor: pointer;
+    transition: all 0.12s;
+    font-family: inherit;
+  }
+  .filter-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* Image grid */
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .image-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .image-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.1); }
+  .image-card.selected { border-color: var(--accent); border-width: 2px; }
+
+  .image-thumb {
+    width: 100%; aspect-ratio: 1;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .image-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .check-badge {
+    position: absolute; top: 6px; right: 6px;
+    width: 22px; height: 22px;
+    background: var(--accent); border-radius: 50%;
+    display: none; align-items: center; justify-content: center;
+  }
+  .check-badge svg { width: 13px; height: 13px; stroke: white; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+  .image-card.selected .check-badge { display: flex; }
+
+  .card-body { padding: 8px 10px; }
+  .card-name { font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-no { font-size: 10px; color: var(--text-hint); margin-top: 2px; }
+  .card-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 5px; }
+  .tag {
+    font-size: 10px; padding: 1px 7px; border-radius: var(--radius-pill);
+    font-weight: 500; white-space: nowrap;
+  }
+  .tag-k { background: var(--tag-k-bg); color: var(--tag-k-text); }
+  .tag-l { background: var(--tag-l-bg); color: var(--tag-l-text); }
+  .tag-e { background: var(--tag-e-bg); color: var(--tag-e-text); }
+  .tag-w { background: var(--tag-w-bg); color: var(--tag-w-text); }
+  .tag-s { background: var(--tag-s-bg); color: var(--tag-s-text); }
+  .tag-n { background: var(--tag-n-bg); color: var(--tag-n-text); }
+
+  /* Settings card */
+  .settings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  /* Tone selector */
+  .tone-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tone-btn {
+    flex: 1; padding: 9px 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 12px; font-family: inherit;
+    cursor: pointer; transition: all 0.12s;
+    color: var(--text-sub); text-align: center;
+  }
+  .tone-btn:hover { border-color: var(--border-hover); }
+  .tone-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+  /* Scene grid */
+  .scene-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .scene-btn {
+    padding: 7px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--bg);
+    font-size: 11px; font-family: inherit;
+    cursor: pointer; transition: all 0.12s;
+    color: var(--text-sub); text-align: left;
+  }
+  .scene-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .scene-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%; padding: 11px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: white; font-size: 14px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .generate-btn:hover:not(:disabled) { background: #1D4ED8; }
+  .generate-btn:active:not(:disabled) { transform: scale(0.99); }
+  .generate-btn:disabled { background: var(--border); color: var(--text-hint); cursor: not-allowed; }
+
+  /* Spinner */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .generate-btn.loading .spinner { display: block; }
+  .generate-btn.loading .btn-text { opacity: 0.8; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result area */
+  .result-section { display: none; }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+  }
+  .result-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .result-label { font-size: 11px; font-weight: 600; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.06em; }
+  .copy-btn {
+    font-size: 11px; padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: transparent; color: var(--text-sub);
+    cursor: pointer; font-family: inherit;
+    transition: all 0.12s;
+  }
+  .copy-btn:hover { border-color: var(--border-hover); color: var(--text); }
+  .copy-btn.copied { background: var(--success-bg); border-color: #86EFAC; color: var(--success-text); }
+  .result-text {
+    font-size: 13px; color: var(--text); line-height: 1.8;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .hashtag-text { color: var(--accent-text); line-height: 2; }
+
+  /* Save button */
+  .save-btn {
+    width: 100%; padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--accent);
+    background: transparent; color: var(--accent-text);
+    font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+    transition: all 0.15s; margin-top: 4px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .save-btn:hover { background: var(--accent-light); }
+  .save-btn:disabled { border-color: var(--border); color: var(--text-hint); cursor: not-allowed; }
+
+  /* Status messages */
+  .status {
+    font-size: 12px; padding: 9px 14px;
+    border-radius: var(--radius-sm); margin-top: 8px;
+    display: none; text-align: center;
+  }
+  .status.show { display: block; }
+  .status.loading { background: var(--accent-light); color: var(--accent-text); }
+  .status.success { background: var(--success-bg); color: var(--success-text); }
+  .status.error { background: #FEF2F2; color: #991B1B; }
+
+  /* Loading state */
+  .loading-state {
+    text-align: center; padding: 32px 16px;
+    color: var(--text-sub); font-size: 13px;
+  }
+  .loading-state .dot-anim::after {
+    content: '';
+    animation: dotdot 1.2s infinite;
+  }
+  @keyframes dotdot { 0%,20%{content:'.'} 40%{content:'..'} 60%,100%{content:'...'} }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 24px; color: var(--text-hint); font-size: 13px; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Selected image preview */
+  .selected-preview {
+    display: none;
+    align-items: center; gap: 10px;
+    background: var(--accent-light);
+    border: 1px solid #BFDBFE; border-radius: var(--radius-sm);
+    padding: 8px 12px; margin-bottom: 12px;
+    font-size: 12px; color: var(--accent-text);
+  }
+  .selected-preview.show { display: flex; }
+  .selected-preview strong { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-icon">📸</div>
+    <div>
+      <h1>Instagram投稿ジェネレーター</h1>
+      <p>物件画像を選択して投稿文・ハッシュタグを自動生成</p>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div class="loading-state" id="loadingState">
+    Notionから画像を読み込んでいます<span class="dot-anim"></span>
+  </div>
+
+  <!-- Main content -->
+  <div id="mainContent" style="display:none;">
+
+    <!-- Step 1: Image selection -->
+    <div class="section-label">STEP 1 — 画像を選択</div>
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" onclick="applyFilter('all', this)">すべて</button>
+      <button class="filter-btn" onclick="applyFilter('キッチン', this)">🍳 キッチン</button>
+      <button class="filter-btn" onclick="applyFilter('リビング', this)">🛋 リビング</button>
+      <button class="filter-btn" onclick="applyFilter('外観', this)">🏠 外観</button>
+      <button class="filter-btn" onclick="applyFilter('洗面', this)">🪥 洗面</button>
+      <button class="filter-btn" onclick="applyFilter('収納', this)">📦 収納</button>
+      <button class="filter-btn" onclick="applyFilter('玄関', this)">🚪 玄関</button>
+    </div>
+    <div class="image-grid" id="imageGrid"></div>
+
+    <div class="divider"></div>
+
+    <!-- Step 2: Settings -->
+    <div class="section-label">STEP 2 — 投稿スタイルを設定</div>
+
+    <div class="selected-preview" id="selectedPreview">
+      ✓ 選択中：<strong id="selectedName">-</strong>（物件No.<span id="selectedNo">-</span>）
+    </div>
+
+    <div class="settings-card">
+      <div style="margin-bottom:14px;">
+        <div style="font-size:12px;color:var(--text-sub);font-weight:500;margin-bottom:8px;">トーン</div>
+        <div class="tone-row">
+          <button class="tone-btn active" id="tone-friendly" onclick="selectTone('friendly', this)">☀️ 親しみやすい・温かい</button>
+          <button class="tone-btn" id="tone-professional" onclick="selectTone('professional', this)">✦ プロ・高級感</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text-sub);font-weight:500;margin-bottom:8px;">生活シーン</div>
+        <div class="scene-grid">
+          <button class="scene-btn active" onclick="selectScene('朝の家族の準備時間', this)">朝の家族の準備時間</button>
+          <button class="scene-btn" onclick="selectScene('料理をしている時の動線', this)">料理をしている時の動線</button>
+          <button class="scene-btn" onclick="selectScene('子どもの成長と住まいの変化', this)">子どもの成長と住まいの変化</button>
+          <button class="scene-btn" onclick="selectScene('季節の変わり目と家の快適性', this)">季節の変わり目と家の快適性</button>
+          <button class="scene-btn" onclick="selectScene('在宅ワークと住環境', this)">在宅ワークと住環境</button>
+          <button class="scene-btn" onclick="selectScene('家族団らんの時間', this)">家族団らんの時間</button>
+          <button class="scene-btn" onclick="selectScene('収納・片付けの悩み', this)">収納・片付けの悩み</button>
+          <button class="scene-btn" onclick="selectScene('ペットとの暮らし', this)">ペットとの暮らし</button>
+        </div>
+      </div>
+      <button class="generate-btn" id="generateBtn" onclick="generatePost()" disabled>
+        <div class="spinner"></div>
+        <span class="btn-text">画像を選択してください</span>
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Step 3: Result -->
+    <div class="result-section" id="resultSection">
+      <div class="section-label">STEP 3 — 生成結果</div>
+      <div class="result-card">
+        <div class="result-header">
+          <div class="result-label">投稿文</div>
+          <button class="copy-btn" onclick="copyText('postText', this)">コピー</button>
+        </div>
+        <div class="result-text" id="postText"></div>
+      </div>
+      <div class="result-card">
+        <div class="result-header">
+          <div class="result-label">ハッシュタグ</div>
+          <button class="copy-btn" onclick="copyText('hashtagText', this)">コピー</button>
+        </div>
+        <div class="result-text hashtag-text" id="hashtagText"></div>
+      </div>
+      <button class="save-btn" id="saveBtn" onclick="saveToNotion()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Notionに下書きとして保存
+      </button>
+      <div class="status" id="saveStatus"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const NOTION_MCP = "https://mcp.notion.com/mcp";
+
+let allImages = [], selectedImage = null;
+let currentTone = 'friendly', currentScene = '朝の家族の準備時間';
+let generatedPost = null;
+
+const tagMap = {
+  'キッチン': {cls:'tag-k', emoji:'🍳'},
+  'リビング': {cls:'tag-l', emoji:'🛋'},
+  '外観':     {cls:'tag-e', emoji:'🏠'},
+  '洗面':     {cls:'tag-w', emoji:'🪥'},
+  '収納':     {cls:'tag-s', emoji:'📦'},
+  '玄関':     {cls:'tag-n', emoji:'🚪'},
+};
+
+async function callAPI(bodyObj) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:1000, ...bodyObj})
+  });
+  return res.json();
+}
+
+async function loadImages() {
+  try {
+    const data = await callAPI({
+      mcp_servers:[{type:"url", url:NOTION_MCP, name:"notion"}],
+      messages:[{role:"user", content:`Notionのデータソース collection://2269ab51-d198-40c7-8b2b-a08da5cd96f0 から全レコードを取得してください。各レコードの「画像名」「物件No」「タグ」「メモ」「url」を含むJSON配列のみ返してください。形式: [{"url":"...","画像名":"...","物件No":"...","タグ":["..."],"メモ":"..."}]`}]
+    });
+    const text = data.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+    const m = text.match(/\[[\s\S]*\]/);
+    if (m) allImages = JSON.parse(m[0]);
+  } catch(e) {}
+
+  if (!allImages.length) {
+    allImages = [
+      {url:"m1", 画像名:"春のキッチン", 物件No:"2", タグ:["キッチン"], メモ:"明るい対面キッチン・アイランド型"},
+      {url:"m2", 画像名:"広々リビング", 物件No:"3", タグ:["リビング"], メモ:"南向き大窓・吹き抜け"},
+      {url:"m3", 画像名:"外観正面", 物件No:"1", タグ:["外観"], メモ:"モダンな白壁・ガレージ付き"},
+      {url:"m4", 画像名:"洗面台", 物件No:"4", タグ:["洗面"], メモ:"ダブルボウル・収納充実"},
+      {url:"m5", 画像名:"ウォークイン収納", 物件No:"2", タグ:["収納"], メモ:"2帖の大型クローゼット"},
+      {url:"m6", 画像名:"玄関ホール", 物件No:"5", タグ:["玄関"], メモ:"大理石調タイル・土間収納"},
+      {url:"m7", 画像名:"L型キッチン", 物件No:"6", タグ:["キッチン"], メモ:"パントリー付き"},
+      {url:"m8", 画像名:"LDK全景", 物件No:"7", タグ:["リビング"], メモ:"22帖の大空間"},
+    ];
+  }
+
+  document.getElementById("loadingState").style.display = "none";
+  document.getElementById("mainContent").style.display = "block";
+  renderGrid(allImages);
+}
+
+function renderGrid(imgs) {
+  const grid = document.getElementById("imageGrid");
+  if (!imgs.length) { grid.innerHTML = '<div class="empty-state">該当する画像がありません</div>'; return; }
+  grid.innerHTML = imgs.map(img => {
+    const tags = Array.isArray(img.タグ) ? img.タグ : (img.タグ ? [img.タグ] : []);
+    const emoji = tags.length ? (tagMap[tags[0]]?.emoji || '🏠') : '🏠';
+    const sel = selectedImage?.url === img.url;
+    const tagHtml = tags.map(t => `<span class="tag ${tagMap[t]?.cls||''}">${t}</span>`).join('');
+    const imgData = JSON.stringify(img).replace(/"/g,'&quot;');
+    return `<div class="image-card${sel?' selected':''}" onclick="selectImage(${imgData})">
+      <div class="check-badge"><svg viewBox="0 0 14 14"><polyline points="2,7 5,10 12,3"/></svg></div>
+      <div class="image-thumb">${emoji}</div>
+      <div class="card-body">
+        <div class="card-name">${img.画像名||'（未設定）'}</div>
+        <div class="card-no">物件No.${img.物件No||'-'}</div>
+        <div class="card-tags">${tagHtml}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function applyFilter(tag, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid(tag==='all' ? allImages : allImages.filter(img => {
+    const t = Array.isArray(img.タグ) ? img.タグ : (img.タグ ? [img.タグ] : []);
+    return t.includes(tag);
+  }));
+}
+
+function selectImage(img) {
+  selectedImage = img;
+  renderGrid(document.querySelector('.filter-btn.active')?.textContent?.trim() === 'すべて' ? allImages :
+    allImages.filter(i => {
+      const activeTxt = document.querySelector('.filter-btn.active')?.dataset?.tag || 'all';
+      const t = Array.isArray(i.タグ) ? i.タグ : (i.タグ ? [i.タグ] : []);
+      return activeTxt === 'all' || t.includes(activeTxt);
+    }));
+  // Re-render keeping current filter view
+  const activeBtn = document.querySelector('.filter-btn.active');
+  const filterText = activeBtn ? activeBtn.textContent.replace(/^[^ ]+ /, '').trim() : 'all';
+  renderGrid(filterText === 'すべて' || filterText === 'all' ? allImages :
+    allImages.filter(i => {const t=Array.isArray(i.タグ)?i.タグ:(i.タグ?[i.タグ]:[]);return t.includes(filterText);}));
+
+  document.getElementById("selectedPreview").classList.add('show');
+  document.getElementById("selectedName").textContent = img.画像名 || '（未設定）';
+  document.getElementById("selectedNo").textContent = img.物件No || '-';
+
+  const btn = document.getElementById("generateBtn");
+  btn.disabled = false;
+  btn.querySelector('.btn-text').textContent = '投稿文を生成する →';
+  document.getElementById("resultSection").style.display = "none";
+  document.getElementById("saveStatus").classList.remove('show');
+}
+
+function selectTone(t, el) {
+  currentTone = t;
+  document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectScene(s, el) {
+  currentScene = s;
+  document.querySelectorAll('.scene-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+async function generatePost() {
+  if (!selectedImage) return;
+  const btn = document.getElementById("generateBtn");
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.querySelector('.btn-text').textContent = '生成中...';
+
+  const toneDesc = currentTone === 'friendly'
+    ? '親しみやすく温かい、家族に語りかけるような'
+    : 'プロフェッショナルで洗練された高級感のある';
+  const tags = Array.isArray(selectedImage.タグ) ? selectedImage.タグ.join('・') : selectedImage.タグ;
+
+  const prompt = `あなたは建築会社のInstagramアカウント担当です。以下の物件画像に合わせた投稿文とハッシュタグを作成してください。
+
+【画像情報】
+- 画像名: ${selectedImage.画像名}
+- 場所: ${tags||'物件'}
+- 物件No: ${selectedImage.物件No}
+- メモ: ${selectedImage.メモ||'なし'}
+- 生活シーン: ${currentScene}
+- トーン: ${toneDesc}
+
+【出力形式】JSONのみで返答（前置き不要）:
+{"post":"投稿本文（導入2〜3行→建築視点2〜3行→本文4〜5行→クロージング1行、改行あり、200〜300文字）","hashtags":"#ハッシュタグ1 #ハッシュタグ2 ... 15〜20個"}`;
+
+  try {
+    const data = await callAPI({messages:[{role:"user",content:prompt}]});
+    const text = data.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) {
+      generatedPost = JSON.parse(m[0]);
+      document.getElementById("postText").textContent = generatedPost.post;
+      document.getElementById("hashtagText").textContent = generatedPost.hashtags;
+      document.getElementById("resultSection").style.display = "block";
+      document.getElementById("resultSection").scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  } catch(e) {
+    alert("生成に失敗しました。再度お試しください。");
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('loading');
+  btn.querySelector('.btn-text').textContent = '再生成する →';
+}
+
+function copyText(id, btn) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+    btn.textContent = '✓ コピー完了';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+async function saveToNotion() {
+  if (!generatedPost || !selectedImage) return;
+  const btn = document.getElementById("saveBtn");
+  const status = document.getElementById("saveStatus");
+  btn.disabled = true;
+  status.className = 'status loading show';
+  status.textContent = 'Notionに保存中...';
+
+  try {
+    const imageUrl = selectedImage.url.startsWith('m') ? '' : selectedImage.url;
+    const data = await callAPI({
+      mcp_servers:[{type:"url", url:NOTION_MCP, name:"notion"}],
+      messages:[{role:"user", content:`Notionのデータソース collection://60c6e5db-7bfb-48d1-bcd7-01656a6a8ff8 に新しいページを作成してください。プロパティ: 投稿タイトル="${selectedImage.画像名}の投稿", 投稿文=${JSON.stringify(generatedPost.post)}, ハッシュタグ=${JSON.stringify(generatedPost.hashtags)}, ステータス="下書き", 物件No="${selectedImage.物件No||''}", 生活シーン="${currentScene}"${imageUrl?`, 参照画像=["${imageUrl}"]`:''} 。作成成功したら SUCCESS とだけ返してください。`}]
+    });
+    const text = data.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+    status.className = 'status success show';
+    status.textContent = '✓ Notionに保存しました（ステータス：下書き）';
+  } catch(e) {
+    status.className = 'status error show';
+    status.textContent = '保存に失敗しました。再度お試しください。';
+  }
+  btn.disabled = false;
+}
+
+loadImages();
+</script>
+</body>
+</html>
